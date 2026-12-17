@@ -1,0 +1,54 @@
+{
+  "n_checked": 30,
+  "n_mismatched": 6,
+  "mismatches": [
+    {
+      "htc": "emily/01_uniform_inflow/case1_stiff.htc",
+      "inputs": "01_inputs_uniform.yaml",
+      "parameter": "tilt_in_deg",
+      "in_htc": 6.0,
+      "expected": 0.0,
+      "match": false
+    },
+    {
+      "htc": "emily/01_uniform_inflow/case1_stiff.htc",
+      "inputs": "01_inputs_uniform.yaml",
+      "parameter": "turbine_step_in_s",
+      "in_htc": 0.02,
+      "expected": 0.01,
+      "match": false
+    },
+    {
+      "htc": "emily/01_uniform_inflow/case1_stiff.htc",
+      "inputs": "01_inputs_uniform.yaml",
+      "parameter": "output_stop_in_s",
+      "in_htc": 150.0,
+      "expected": 200.0,
+      "match": false
+    },
+    {
+      "htc": "emily/01_uniform_inflow/case1_flexible.htc",
+      "inputs": "01_inputs_uniform.yaml",
+      "parameter": "tilt_in_deg",
+      "in_htc": 6.0,
+      "expected": 0.0,
+      "match": false
+    },
+    {
+      "htc": "christian/01_uniform_inflow/case1_flexible.htc",
+      "inputs": "01_inputs_uniform.yaml",
+      "parameter": "tilt_in_deg",
+      "in_htc": 6.0,
+      "expected": 0.0,
+      "match": false
+    },
+    {
+      "htc": "emily/03_sheared_turbulent_inflow/case3_flexible.htc",
+      "inputs": "04_inputs_sheared_turbulent.yaml",
+      "parameter": "time_stop_in_s",
+      "in_htc": 500.0,
+      "expected": 3600.0,
+      "match": false
+    }
+  ]
+}

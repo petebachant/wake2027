@@ -1,0 +1,305 @@
+name: wake2027
+title: Model-agnostic coupling for fast, high-fidelity aeroelastic LES
+description: >
+  Cross-verification of coupled LES and aeroelastic solvers on the IEA 22 MW
+  turbine, from uniform inflow to a turbulent boundary layer.
+
+environments:
+  # The solver stack (VirtualFluids, waLBerla, Kynema, HAWC2, OpenFAST, wiFI)
+  # is built by hand, so it is described rather than built by Calkit.
+  gpu-box:
+    kind: system
+    description: Workstation with the DYNAMIKS solver stack on its PATH.
+    requirements:
+      - kind: gpu-vendor
+        equals: nvidia
+      - kind: env-var-path
+        name: DYNAMIKS_WORKSPACE
+        description: Folder holding dynamiks/ and reference_repos/.
+        search_paths: ["~/DYNAMIKS"]
+    lock: [processor, cpu-count, python-version]
+  analysis:
+    kind: uv-venv
+    path: requirements-analysis.txt
+    prefix: .venv
+    python: "3.12"
+
+pipeline:
+  stages:
+    solver-versions:
+      kind: python-script
+      description: >
+        Record the commit and local edits of every solver repo, so a solver
+        update makes the simulations out of date.
+      script_path: scripts/record_solver_versions.py
+      environment: gpu-box
+      always_run: true
+      outputs:
+        - path: results/solver-versions.json
+          storage: git
+    run-uniform:
+      kind: python-script
+      script_path: 01_run_uniform.py
+      environment: gpu-box
+      args: ["--solver={solver}", "--blade={blade}"]
+      iterate_over:
+        - arg_name: [solver, blade, key]
+          values:
+            - [H2, stiff, hawc2_standalone_stiff]
+            - [H2, flex, hawc2_standalone_flexible]
+            - [VF-H2, stiff, hawc2_stiff]
+            - [VF-H2, flex, hawc2_flexible]
+            - [VF-OF, stiff, openfast_stiff]
+            - [VF-OF, flex, openfast_flexible]
+            - [VF-wiFI, stiff, wifi_stiff]
+            - [VF-wiFI, flex, wifi_flexible]
+            - [wLB-H2, stiff, walberla_hawc2_stiff]
+            - [wLB-H2, flex, walberla_hawc2_flexible]
+            - [Kyn-H2, stiff, kynema_hawc2_stiff]
+            - [Kyn-H2, flex, kynema_hawc2_flexible]
+      # Parts of files are compared by their content, so comments, formatting,
+      # and what isn't listed can change without rerunning anything.
+      # TODO: The run scripts also import RunStorage from helpers.py. Once it's
+      # committed there, add it to their keys
+      inputs:
+        - kind: file-part
+          path: 01_inputs_uniform.yaml
+        - kind: file-part
+          path: helpers.py
+          key: [setup_wifi_flex, CouplingDiagnostics]
+        - kind: file-part
+          path: settings.py
+          key: [blade_options, case_blades, case_solvers, solver_options]
+        - results/solver-versions.json
+      outputs:
+        - path: raw/uniform/{key}
+          storage: null
+          delete_before_run: false
+    run-precursor:
+      kind: python-script
+      script_path: 03_run_precursor.py
+      environment: gpu-box
+      inputs:
+        - kind: file-part
+          path: 03_inputs_precursor.yaml
+        - results/solver-versions.json
+      outputs:
+        - path: raw/precursor
+          storage: null
+          delete_before_run: false
+        - path: raw/precursor.yaml
+          storage: null
+          delete_before_run: false
+    fit-precursor:
+      kind: jupyter-notebook
+      description: Fit the sheared-laminar inlet profile to the precursor.
+      notebook_path: post/03_plot_precursor.ipynb
+      environment: gpu-box
+      inputs:
+        - raw/precursor
+        - raw/precursor.yaml
+        - post/inputs_precursor_convergence.yaml
+        - {kind: file-part, path: post/post_settings.py}
+        - {kind: file-part, path: settings.py}
+      outputs:
+        - path: post/plots/03_precursor_profiles.png
+          storage: git
+        - path: post/plots/03_precursor_power_law.png
+          storage: git
+        # It also makes autocorrelation, window profile, and window convergence
+        # figures
+    run-sheared-laminar:
+      kind: python-script
+      script_path: 02_run_sheared_laminar.py
+      environment: gpu-box
+      args:
+        - "--solver={solver}"
+        - "--blade={blade}"
+        - "--inputs=inputs_sheared_laminar.yaml"
+      iterate_over:
+        - arg_name: [solver, blade, key]
+          values:
+            - [H2, flex, hawc2_standalone_flexible]
+            - [VF-H2, flex, hawc2_flexible]
+            - [VF-wiFI, flex, wifi_flexible]
+            - [wLB-H2, flex, walberla_hawc2_flexible]
+            # --blade=stiff also works for all but VF-wiFI
+      inputs:
+        - kind: file-part
+          path: inputs_sheared_laminar.yaml
+          key:
+            - paths
+            - simulation
+            - standalone
+            - coupling
+            - flow
+            - turbine
+            - performance
+            - post.section_radius_fraction
+            - post.additional_blade_span_fractions
+            - debug
+        - kind: file-part
+          path: helpers.py
+          key: [setup_wifi_flex, CouplingDiagnostics]
+        - kind: file-part
+          path: settings.py
+          key: [blade_options, case_blades, case_solvers, solver_options]
+        - results/solver-versions.json
+        - raw/precursor.yaml
+        # The fit itself is written to a file named for the precursor's run,
+        # so this stands in for it
+        - from_stage_outputs: fit-precursor
+      outputs:
+        - path: raw/sheared_laminar/{key}
+          storage: null
+          delete_before_run: false
+    run-sheared-turbulent:
+      kind: python-script
+      script_path: 04_run_sheared_turbulent.py
+      environment: gpu-box
+      args: ["--solver={solver}", "--blade=flex"]
+      iterate_over:
+        - arg_name: [solver, key]
+          values:
+            - [H2, hawc2]
+            - [VF-H2, vf-h2]
+            - [VF-wiFI, vf-wifi-flex]
+            - [wLB-H2, wb-h2]
+            # --blade=stiff also works for all but VF-wiFI
+      inputs:
+        # Not post.fatigue, which only the plots use
+        - kind: file-part
+          path: 04_inputs_sheared_turbulent.yaml
+          key:
+            - paths
+            - simulation
+            - operation
+            - coupling
+            - inflow
+            - flow
+            - turbine
+            - standalone
+            - post.wake
+            - post.maps
+            - debug
+        - kind: file-part
+          path: helpers.py
+          key: [setup_wifi_flex, CouplingDiagnostics, read_wifi_output]
+        - kind: file-part
+          path: settings.py
+          key:
+            - blade_options
+            - case_blades
+            - case_solvers
+            - solver_options
+            - turbulent_solver_cases
+        - results/solver-versions.json
+        - raw/precursor
+        - raw/precursor.yaml
+      outputs:
+        - path: raw/sheared_turbulent/{key}/production
+          storage: null
+          delete_before_run: false
+    plot-uniform:
+      kind: jupyter-notebook
+      notebook_path: post/01_plot_uniform.ipynb
+      environment: gpu-box
+      inputs:
+        - from_stage_outputs: run-uniform
+        - {kind: file-part, path: post/post_settings.py}
+        - {kind: file-part, path: settings.py}
+        - kind: file-part
+          path: helpers.py
+          key: [read_wifi_output, solver_legend]
+      outputs:
+        - path: post/plots/01_uniform_loads.png
+          storage: git
+        - path: post/plots/01_uniform_flexible_spanwise_loads.png
+          storage: git
+        - path: post/plots/01_uniform_e2s_t2s.png
+          storage: git
+        - path: post/plots/01_uniform_power_thrust_timeseries.png
+          storage: git
+        - path: post/plots/01_uniform_flexible_power_thrust_timeseries.png
+          storage: git
+        - path: post/plots/01_uniform_flexible_thrust_convergence.png
+          storage: git
+        - path: post/plots/01_uniform_flexible_blade_deflections.png
+          storage: git
+    plot-sheared-laminar:
+      kind: jupyter-notebook
+      notebook_path: post/02_plot_sheared_laminar.ipynb
+      environment: gpu-box
+      inputs:
+        - from_stage_outputs: run-sheared-laminar
+        - {kind: file-part, path: post/post_settings.py}
+        - {kind: file-part, path: settings.py}
+        - kind: file-part
+          path: helpers.py
+          key: [read_wifi_output, solver_legend]
+        - {kind: file-part, path: inputs_sheared_laminar.yaml}
+        - raw/precursor
+        - raw/precursor.yaml
+      outputs:
+        - path: post/plots/02_sheared_laminar_loads.png
+          storage: git
+        - path: post/plots/02_sheared_laminar_deflection_radial.png
+          storage: git
+        - path: post/plots/02_sheared_laminar_deflection_azimuthal.png
+          storage: git
+    plot-sheared-turbulent:
+      kind: jupyter-notebook
+      notebook_path: post/04_plot_sheared_turbulent.ipynb
+      environment: gpu-box
+      inputs:
+        - from_stage_outputs: run-sheared-turbulent
+        - {kind: file-part, path: post/post_settings.py}
+        - {kind: file-part, path: settings.py}
+        - kind: file-part
+          path: helpers.py
+          key: [read_wifi_output, solver_legend]
+        - {kind: file-part, path: 04_inputs_sheared_turbulent.yaml}
+      outputs:
+        - path: post/plots/04_sheared_turbulent_del.png
+          storage: git
+        - path: post/plots/04_sheared_turbulent_wakes.png
+          storage: git
+        # It also makes cross-section and plane maps for each case
+    check-handoff:
+      kind: python-script
+      description: Compare the HTC files sent to collaborators with the inputs.
+      script_path: scripts/check_handoff.py
+      environment: analysis
+      inputs:
+        - emily
+        - christian
+        - {kind: file-part, path: 01_inputs_uniform.yaml}
+        - {kind: file-part, path: inputs_sheared_laminar.yaml}
+        - {kind: file-part, path: 04_inputs_sheared_turbulent.yaml}
+      outputs:
+        - path: results/handoff-check.json
+          storage: git
+
+questions:
+  - name: framework
+    question: >
+      Can one coupling framework support interchangeable flow and turbine
+      models for aeroelastic LES of large, very flexible turbines?
+  - name: exchange
+    question: >
+      How do model choice and exchange rules affect load predictions, wake
+      predictions, and runtime?
+  - name: handoff
+    question: >
+      Do the HAWC2 models given to collaborators match the study's inputs?
+    approach: >
+      Parse tilt, cone, gravity, duration, and time step from each HTC file,
+      and compare them with the case's input YAML. Check that each saves output
+      for its whole run.
+    answer:
+      if n_bad == 0: All {n} parameters match.
+      else: No, {n_bad} of {n} parameters differ.
+    evidence:
+      - kind: result
+        path: results/handoff-check.json
+        values: {n: n_checked, n_bad: n_mismatched}

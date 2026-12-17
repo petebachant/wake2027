@@ -1,0 +1,20 @@
+{
+  "check-handoff": {
+    "start_time": "2026-12-17T18:41:16.426000",
+    "end_time": "2026-12-17T18:41:16.426000",
+    "environment": "analysis",
+    "git_rev": "74c1d1c957dc501e77a18c196bf06fa685727268",
+    "git_dirty": true,
+    "dvc_lock_hash": "sha256:d1847e6590d00ea864d8375abdb1a53ab55a75cfba3c167cd1da74bb041626fa",
+    "calkit_version": "0.55.5.dev9+gfa8b33e02",
+    "calkit_git_rev": "fa8b33e02efdf1845e6898539e99d7c25d498f99",
+    "system": {
+      "os": "Darwin",
+      "os_version": "27.2.0",
+      "machine": "arm64",
+      "processor": "arm",
+      "cpu_count": 10,
+      "memory_gb": 64.0
+    }
+  }
+}

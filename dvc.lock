@@ -1,0 +1,41 @@
+schema: '2.0'
+stages:
+  check-handoff:
+    cmd: calkit xenv -n analysis --no-check -- python scripts/check_handoff.py
+    deps:
+    - path: .calkit/env-locks/analysis
+      hash: md5
+      md5: 2e9e42236b6da9ca01cb5b9e0d84f511.dir
+      size: 70
+      nfiles: 5
+    - path: .calkit/local/file-parts/01_inputs_uniform.yaml/%2A.json
+      hash: md5
+      md5: da6898c3ee37eebb5eb5db3fc4fdbc2d
+      size: 4555
+    - path: .calkit/local/file-parts/04_inputs_sheared_turbulent.yaml/%2A.json
+      hash: md5
+      md5: 632dde6f083e569df9cc3218d0bca42c
+      size: 4786
+    - path: .calkit/local/file-parts/inputs_sheared_laminar.yaml/%2A.json
+      hash: md5
+      md5: faddefb29d136b51582a9851e010ec0b
+      size: 4168
+    - path: christian
+      hash: md5
+      md5: 29efdfa99f6785861fd1286a54233a4a.dir
+      size: 241529
+      nfiles: 11
+    - path: emily
+      hash: md5
+      md5: 3dc53bbc60adae247a6a19ac8ec58b0d.dir
+      size: 2104813
+      nfiles: 23
+    - path: scripts/check_handoff.py
+      hash: md5
+      md5: 97e529f607518f3651ba31b816d33097
+      size: 3111
+    outs:
+    - path: results/handoff-check.json
+      hash: md5
+      md5: 59e575a08c6f5abbfeb3d3f4a263fdbe
+      size: 1383

@@ -1,0 +1,352 @@
+stages:
+  solver-versions:
+    cmd: calkit xenv -n gpu-box --no-check -- python
+      scripts/record_solver_versions.py
+    deps:
+      - scripts/record_solver_versions.py
+      - .calkit/env-locks/gpu-box/info.json
+    outs:
+      - results/solver-versions.json:
+          cache: false
+          persist: false
+    always_changed: true
+    desc: Automatically generated from the 'solver-versions' stage in
+      calkit.yaml. Changes made here will be overwritten.
+  run-uniform:
+    foreach:
+      H2-stiff-hawc2_standalone_stiff:
+        solver: H2
+        blade: stiff
+        key: hawc2_standalone_stiff
+      H2-flex-hawc2_standalone_flexible:
+        solver: H2
+        blade: flex
+        key: hawc2_standalone_flexible
+      VF-H2-stiff-hawc2_stiff:
+        solver: VF-H2
+        blade: stiff
+        key: hawc2_stiff
+      VF-H2-flex-hawc2_flexible:
+        solver: VF-H2
+        blade: flex
+        key: hawc2_flexible
+      VF-OF-stiff-openfast_stiff:
+        solver: VF-OF
+        blade: stiff
+        key: openfast_stiff
+      VF-OF-flex-openfast_flexible:
+        solver: VF-OF
+        blade: flex
+        key: openfast_flexible
+      VF-wiFI-stiff-wifi_stiff:
+        solver: VF-wiFI
+        blade: stiff
+        key: wifi_stiff
+      VF-wiFI-flex-wifi_flexible:
+        solver: VF-wiFI
+        blade: flex
+        key: wifi_flexible
+      wLB-H2-stiff-walberla_hawc2_stiff:
+        solver: wLB-H2
+        blade: stiff
+        key: walberla_hawc2_stiff
+      wLB-H2-flex-walberla_hawc2_flexible:
+        solver: wLB-H2
+        blade: flex
+        key: walberla_hawc2_flexible
+      Kyn-H2-stiff-kynema_hawc2_stiff:
+        solver: Kyn-H2
+        blade: stiff
+        key: kynema_hawc2_stiff
+      Kyn-H2-flex-kynema_hawc2_flexible:
+        solver: Kyn-H2
+        blade: flex
+        key: kynema_hawc2_flexible
+    do:
+      cmd: calkit xenv -n gpu-box --no-check -- python 01_run_uniform.py
+        --solver=${item.solver} --blade=${item.blade}
+      deps:
+        - 01_run_uniform.py
+        - .calkit/local/file-parts/01_inputs_uniform.yaml/%2A.json
+        - .calkit/local/file-parts/helpers.py/setup_wifi_flex.json
+        - .calkit/local/file-parts/helpers.py/CouplingDiagnostics.json
+        - .calkit/local/file-parts/settings.py/blade_options.json
+        - .calkit/local/file-parts/settings.py/case_blades.json
+        - .calkit/local/file-parts/settings.py/case_solvers.json
+        - .calkit/local/file-parts/settings.py/solver_options.json
+        - results/solver-versions.json
+        - .calkit/env-locks/gpu-box/info.json
+      outs:
+        - raw/uniform/${item.key}:
+            cache: false
+            persist: true
+      desc: Automatically generated from the 'run-uniform' stage in calkit.yaml.
+        Changes made here will be overwritten.
+  run-precursor:
+    cmd: calkit xenv -n gpu-box --no-check -- python 03_run_precursor.py
+    deps:
+      - 03_run_precursor.py
+      - .calkit/local/file-parts/03_inputs_precursor.yaml/%2A.json
+      - results/solver-versions.json
+      - .calkit/env-locks/gpu-box/info.json
+    outs:
+      - raw/precursor:
+          cache: false
+          persist: true
+      - raw/precursor.yaml:
+          cache: false
+          persist: true
+    desc: Automatically generated from the 'run-precursor' stage in calkit.yaml.
+      Changes made here will be overwritten.
+  fit-precursor:
+    cmd: calkit nb execute --environment gpu-box --no-check --to html
+      "post/03_plot_precursor.ipynb"
+    deps:
+      - .calkit/notebooks/cleaned/post/03_plot_precursor.ipynb
+      - .calkit/local/file-parts/post%2Fpost_settings.py/%2A.json
+      - .calkit/local/file-parts/settings.py/%2A.json
+      - raw/precursor
+      - raw/precursor.yaml
+      - post/inputs_precursor_convergence.yaml
+      - .calkit/env-locks/gpu-box/info.json
+    outs:
+      - post/plots/03_precursor_profiles.png:
+          cache: false
+          persist: false
+      - post/plots/03_precursor_power_law.png:
+          cache: false
+          persist: false
+      - .calkit/notebooks/executed/post/03_plot_precursor.ipynb:
+          cache: true
+      - .calkit/notebooks/html/post/03_plot_precursor.html:
+          cache: true
+    desc: Automatically generated from the 'fit-precursor' stage in calkit.yaml.
+      Changes made here will be overwritten.
+  run-sheared-laminar:
+    foreach:
+      H2-flex-hawc2_standalone_flexible:
+        solver: H2
+        blade: flex
+        key: hawc2_standalone_flexible
+      VF-H2-flex-hawc2_flexible:
+        solver: VF-H2
+        blade: flex
+        key: hawc2_flexible
+      VF-wiFI-flex-wifi_flexible:
+        solver: VF-wiFI
+        blade: flex
+        key: wifi_flexible
+      wLB-H2-flex-walberla_hawc2_flexible:
+        solver: wLB-H2
+        blade: flex
+        key: walberla_hawc2_flexible
+    do:
+      cmd: calkit xenv -n gpu-box --no-check -- python 02_run_sheared_laminar.py
+        --solver=${item.solver} --blade=${item.blade}
+        --inputs=inputs_sheared_laminar.yaml
+      deps:
+        - 02_run_sheared_laminar.py
+        - .calkit/local/file-parts/inputs_sheared_laminar.yaml/paths.json
+        - .calkit/local/file-parts/inputs_sheared_laminar.yaml/simulation.json
+        - .calkit/local/file-parts/inputs_sheared_laminar.yaml/standalone.json
+        - .calkit/local/file-parts/inputs_sheared_laminar.yaml/coupling.json
+        - .calkit/local/file-parts/inputs_sheared_laminar.yaml/flow.json
+        - .calkit/local/file-parts/inputs_sheared_laminar.yaml/turbine.json
+        - .calkit/local/file-parts/inputs_sheared_laminar.yaml/performance.json
+        - .calkit/local/file-parts/inputs_sheared_laminar.yaml/post.section_radius_fraction.json
+        - .calkit/local/file-parts/inputs_sheared_laminar.yaml/post.additional_blade_span_fractions.json
+        - .calkit/local/file-parts/inputs_sheared_laminar.yaml/debug.json
+        - .calkit/local/file-parts/helpers.py/setup_wifi_flex.json
+        - .calkit/local/file-parts/helpers.py/CouplingDiagnostics.json
+        - .calkit/local/file-parts/settings.py/blade_options.json
+        - .calkit/local/file-parts/settings.py/case_blades.json
+        - .calkit/local/file-parts/settings.py/case_solvers.json
+        - .calkit/local/file-parts/settings.py/solver_options.json
+        - results/solver-versions.json
+        - raw/precursor.yaml
+        - .calkit/env-locks/gpu-box/info.json
+        - post/plots/03_precursor_profiles.png
+        - post/plots/03_precursor_power_law.png
+        - .calkit/notebooks/executed/post/03_plot_precursor.ipynb
+        - .calkit/notebooks/html/post/03_plot_precursor.html
+      outs:
+        - raw/sheared_laminar/${item.key}:
+            cache: false
+            persist: true
+      desc: Automatically generated from the 'run-sheared-laminar' stage in
+        calkit.yaml. Changes made here will be overwritten.
+  run-sheared-turbulent:
+    foreach:
+      H2-hawc2:
+        solver: H2
+        key: hawc2
+      VF-H2-vf-h2:
+        solver: VF-H2
+        key: vf-h2
+      VF-wiFI-vf-wifi-flex:
+        solver: VF-wiFI
+        key: vf-wifi-flex
+      wLB-H2-wb-h2:
+        solver: wLB-H2
+        key: wb-h2
+    do:
+      cmd: calkit xenv -n gpu-box --no-check -- python
+        04_run_sheared_turbulent.py --solver=${item.solver} --blade=flex
+      deps:
+        - 04_run_sheared_turbulent.py
+        - .calkit/local/file-parts/04_inputs_sheared_turbulent.yaml/paths.json
+        - .calkit/local/file-parts/04_inputs_sheared_turbulent.yaml/simulation.json
+        - .calkit/local/file-parts/04_inputs_sheared_turbulent.yaml/operation.json
+        - .calkit/local/file-parts/04_inputs_sheared_turbulent.yaml/coupling.json
+        - .calkit/local/file-parts/04_inputs_sheared_turbulent.yaml/inflow.json
+        - .calkit/local/file-parts/04_inputs_sheared_turbulent.yaml/flow.json
+        - .calkit/local/file-parts/04_inputs_sheared_turbulent.yaml/turbine.json
+        - .calkit/local/file-parts/04_inputs_sheared_turbulent.yaml/standalone.json
+        - .calkit/local/file-parts/04_inputs_sheared_turbulent.yaml/post.wake.json
+        - .calkit/local/file-parts/04_inputs_sheared_turbulent.yaml/post.maps.json
+        - .calkit/local/file-parts/04_inputs_sheared_turbulent.yaml/debug.json
+        - .calkit/local/file-parts/helpers.py/setup_wifi_flex.json
+        - .calkit/local/file-parts/helpers.py/CouplingDiagnostics.json
+        - .calkit/local/file-parts/helpers.py/read_wifi_output.json
+        - .calkit/local/file-parts/settings.py/blade_options.json
+        - .calkit/local/file-parts/settings.py/case_blades.json
+        - .calkit/local/file-parts/settings.py/case_solvers.json
+        - .calkit/local/file-parts/settings.py/solver_options.json
+        - .calkit/local/file-parts/settings.py/turbulent_solver_cases.json
+        - results/solver-versions.json
+        - raw/precursor
+        - raw/precursor.yaml
+        - .calkit/env-locks/gpu-box/info.json
+      outs:
+        - raw/sheared_turbulent/${item.key}/production:
+            cache: false
+            persist: true
+      desc: Automatically generated from the 'run-sheared-turbulent' stage in
+        calkit.yaml. Changes made here will be overwritten.
+  plot-uniform:
+    cmd: calkit nb execute --environment gpu-box --no-check --to html
+      "post/01_plot_uniform.ipynb"
+    deps:
+      - .calkit/notebooks/cleaned/post/01_plot_uniform.ipynb
+      - .calkit/local/file-parts/post%2Fpost_settings.py/%2A.json
+      - .calkit/local/file-parts/settings.py/%2A.json
+      - .calkit/local/file-parts/helpers.py/read_wifi_output.json
+      - .calkit/local/file-parts/helpers.py/solver_legend.json
+      - .calkit/env-locks/gpu-box/info.json
+      - raw/uniform/hawc2_standalone_stiff
+      - raw/uniform/hawc2_standalone_flexible
+      - raw/uniform/hawc2_stiff
+      - raw/uniform/hawc2_flexible
+      - raw/uniform/openfast_stiff
+      - raw/uniform/openfast_flexible
+      - raw/uniform/wifi_stiff
+      - raw/uniform/wifi_flexible
+      - raw/uniform/walberla_hawc2_stiff
+      - raw/uniform/walberla_hawc2_flexible
+      - raw/uniform/kynema_hawc2_stiff
+      - raw/uniform/kynema_hawc2_flexible
+    outs:
+      - post/plots/01_uniform_loads.png:
+          cache: false
+          persist: false
+      - post/plots/01_uniform_flexible_spanwise_loads.png:
+          cache: false
+          persist: false
+      - post/plots/01_uniform_e2s_t2s.png:
+          cache: false
+          persist: false
+      - post/plots/01_uniform_power_thrust_timeseries.png:
+          cache: false
+          persist: false
+      - post/plots/01_uniform_flexible_power_thrust_timeseries.png:
+          cache: false
+          persist: false
+      - post/plots/01_uniform_flexible_thrust_convergence.png:
+          cache: false
+          persist: false
+      - post/plots/01_uniform_flexible_blade_deflections.png:
+          cache: false
+          persist: false
+      - .calkit/notebooks/executed/post/01_plot_uniform.ipynb:
+          cache: true
+      - .calkit/notebooks/html/post/01_plot_uniform.html:
+          cache: true
+    desc: Automatically generated from the 'plot-uniform' stage in calkit.yaml.
+      Changes made here will be overwritten.
+  plot-sheared-laminar:
+    cmd: calkit nb execute --environment gpu-box --no-check --to html
+      "post/02_plot_sheared_laminar.ipynb"
+    deps:
+      - .calkit/notebooks/cleaned/post/02_plot_sheared_laminar.ipynb
+      - .calkit/local/file-parts/post%2Fpost_settings.py/%2A.json
+      - .calkit/local/file-parts/settings.py/%2A.json
+      - .calkit/local/file-parts/helpers.py/read_wifi_output.json
+      - .calkit/local/file-parts/helpers.py/solver_legend.json
+      - .calkit/local/file-parts/inputs_sheared_laminar.yaml/%2A.json
+      - raw/precursor
+      - raw/precursor.yaml
+      - .calkit/env-locks/gpu-box/info.json
+      - raw/sheared_laminar/hawc2_standalone_flexible
+      - raw/sheared_laminar/hawc2_flexible
+      - raw/sheared_laminar/wifi_flexible
+      - raw/sheared_laminar/walberla_hawc2_flexible
+    outs:
+      - post/plots/02_sheared_laminar_loads.png:
+          cache: false
+          persist: false
+      - post/plots/02_sheared_laminar_deflection_radial.png:
+          cache: false
+          persist: false
+      - post/plots/02_sheared_laminar_deflection_azimuthal.png:
+          cache: false
+          persist: false
+      - .calkit/notebooks/executed/post/02_plot_sheared_laminar.ipynb:
+          cache: true
+      - .calkit/notebooks/html/post/02_plot_sheared_laminar.html:
+          cache: true
+    desc: Automatically generated from the 'plot-sheared-laminar' stage in
+      calkit.yaml. Changes made here will be overwritten.
+  plot-sheared-turbulent:
+    cmd: calkit nb execute --environment gpu-box --no-check --to html
+      "post/04_plot_sheared_turbulent.ipynb"
+    deps:
+      - .calkit/notebooks/cleaned/post/04_plot_sheared_turbulent.ipynb
+      - .calkit/local/file-parts/post%2Fpost_settings.py/%2A.json
+      - .calkit/local/file-parts/settings.py/%2A.json
+      - .calkit/local/file-parts/helpers.py/read_wifi_output.json
+      - .calkit/local/file-parts/helpers.py/solver_legend.json
+      - .calkit/local/file-parts/04_inputs_sheared_turbulent.yaml/%2A.json
+      - .calkit/env-locks/gpu-box/info.json
+      - raw/sheared_turbulent/hawc2/production
+      - raw/sheared_turbulent/vf-h2/production
+      - raw/sheared_turbulent/vf-wifi-flex/production
+      - raw/sheared_turbulent/wb-h2/production
+    outs:
+      - post/plots/04_sheared_turbulent_del.png:
+          cache: false
+          persist: false
+      - post/plots/04_sheared_turbulent_wakes.png:
+          cache: false
+          persist: false
+      - .calkit/notebooks/executed/post/04_plot_sheared_turbulent.ipynb:
+          cache: true
+      - .calkit/notebooks/html/post/04_plot_sheared_turbulent.html:
+          cache: true
+    desc: Automatically generated from the 'plot-sheared-turbulent' stage in
+      calkit.yaml. Changes made here will be overwritten.
+  check-handoff:
+    cmd: calkit xenv -n analysis --no-check -- python scripts/check_handoff.py
+    deps:
+      - scripts/check_handoff.py
+      - .calkit/local/file-parts/01_inputs_uniform.yaml/%2A.json
+      - .calkit/local/file-parts/inputs_sheared_laminar.yaml/%2A.json
+      - .calkit/local/file-parts/04_inputs_sheared_turbulent.yaml/%2A.json
+      - emily
+      - christian
+      - .calkit/env-locks/analysis
+    outs:
+      - results/handoff-check.json:
+          cache: false
+          persist: false
+    desc: Automatically generated from the 'check-handoff' stage in calkit.yaml.
+      Changes made here will be overwritten.

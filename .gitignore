@@ -6,3 +6,10 @@ __pycache__
 *.zip
 kynema_setup_torque2026
 meshes
+.calkit/notebooks/cleaned/post/03_plot_precursor.ipynb
+
+.calkit/notebooks/cleaned/post/01_plot_uniform.ipynb
+
+.calkit/notebooks/cleaned/post/02_plot_sheared_laminar.ipynb
+
+.calkit/notebooks/cleaned/post/04_plot_sheared_turbulent.ipynb
