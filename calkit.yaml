@@ -60,16 +60,18 @@ pipeline:
       # Parts of files are compared by their content, so comments, formatting,
       # and what isn't listed can change without rerunning anything.
       # TODO: The run scripts also import RunStorage from helpers.py. Once it's
-      # committed there, add it to their keys
+      # committed there, add it to their names
+      # Each name in settings.py is built by code that runs on import, so a
+      # change to any of them counts for all of them
       inputs:
         - kind: file-part
           path: 01_inputs_uniform.yaml
-        - kind: file-part
+        - kind: python-object
           path: helpers.py
-          key: [setup_wifi_flex, CouplingDiagnostics]
-        - kind: file-part
+          name: [setup_wifi_flex, CouplingDiagnostics]
+        - kind: python-object
           path: settings.py
-          key: [blade_options, case_blades, case_solvers, solver_options]
+          name: [blade_options, case_blades, case_solvers, solver_options]
         - results/solver-versions.json
       outputs:
         - path: raw/uniform/{key}
@@ -100,7 +102,16 @@ pipeline:
         - raw/precursor.yaml
         - post/inputs_precursor_convergence.yaml
         - {kind: file-part, path: post/post_settings.py}
-        - {kind: file-part, path: settings.py}
+        # What post_settings.py imports from it
+        - kind: python-object
+          path: settings.py
+          name:
+            - comparison_order
+            - model_order
+            - solver_abbreviations
+            - solver_options
+            - solver_pairs
+            - turbulent_models
       outputs:
         - path: post/plots/03_precursor_profiles.png
           storage: git
@@ -138,12 +149,12 @@ pipeline:
             - post.section_radius_fraction
             - post.additional_blade_span_fractions
             - debug
-        - kind: file-part
+        - kind: python-object
           path: helpers.py
-          key: [setup_wifi_flex, CouplingDiagnostics]
-        - kind: file-part
+          name: [setup_wifi_flex, CouplingDiagnostics]
+        - kind: python-object
           path: settings.py
-          key: [blade_options, case_blades, case_solvers, solver_options]
+          name: [blade_options, case_blades, case_solvers, solver_options]
         - results/solver-versions.json
         - raw/precursor.yaml
         # The fit itself is written to a file named for the precursor's run,
@@ -182,12 +193,12 @@ pipeline:
             - post.wake
             - post.maps
             - debug
-        - kind: file-part
+        - kind: python-object
           path: helpers.py
-          key: [setup_wifi_flex, CouplingDiagnostics, read_wifi_output]
-        - kind: file-part
+          name: [setup_wifi_flex, CouplingDiagnostics, read_wifi_output]
+        - kind: python-object
           path: settings.py
-          key:
+          name:
             - blade_options
             - case_blades
             - case_solvers
@@ -207,10 +218,19 @@ pipeline:
       inputs:
         - from_stage_outputs: run-uniform
         - {kind: file-part, path: post/post_settings.py}
-        - {kind: file-part, path: settings.py}
-        - kind: file-part
+        # What post_settings.py imports from it
+        - kind: python-object
+          path: settings.py
+          name:
+            - comparison_order
+            - model_order
+            - solver_abbreviations
+            - solver_options
+            - solver_pairs
+            - turbulent_models
+        - kind: python-object
           path: helpers.py
-          key: [read_wifi_output, solver_legend]
+          name: [read_wifi_output, solver_legend]
       outputs:
         - path: post/plots/01_uniform_loads.png
           storage: git
@@ -233,10 +253,19 @@ pipeline:
       inputs:
         - from_stage_outputs: run-sheared-laminar
         - {kind: file-part, path: post/post_settings.py}
-        - {kind: file-part, path: settings.py}
-        - kind: file-part
+        # What post_settings.py imports from it
+        - kind: python-object
+          path: settings.py
+          name:
+            - comparison_order
+            - model_order
+            - solver_abbreviations
+            - solver_options
+            - solver_pairs
+            - turbulent_models
+        - kind: python-object
           path: helpers.py
-          key: [read_wifi_output, solver_legend]
+          name: [read_wifi_output, solver_legend]
         - {kind: file-part, path: inputs_sheared_laminar.yaml}
         - raw/precursor
         - raw/precursor.yaml
@@ -254,10 +283,19 @@ pipeline:
       inputs:
         - from_stage_outputs: run-sheared-turbulent
         - {kind: file-part, path: post/post_settings.py}
-        - {kind: file-part, path: settings.py}
-        - kind: file-part
+        # What post_settings.py imports from it
+        - kind: python-object
+          path: settings.py
+          name:
+            - comparison_order
+            - model_order
+            - solver_abbreviations
+            - solver_options
+            - solver_pairs
+            - turbulent_models
+        - kind: python-object
           path: helpers.py
-          key: [read_wifi_output, solver_legend]
+          name: [read_wifi_output, solver_legend]
         - {kind: file-part, path: 04_inputs_sheared_turbulent.yaml}
       outputs:
         - path: post/plots/04_sheared_turbulent_del.png

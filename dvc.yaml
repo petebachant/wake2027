@@ -104,7 +104,12 @@ stages:
     deps:
       - .calkit/notebooks/cleaned/post/03_plot_precursor.ipynb
       - .calkit/local/file-parts/post%2Fpost_settings.py/%2A.json
-      - .calkit/local/file-parts/settings.py/%2A.json
+      - .calkit/local/file-parts/settings.py/comparison_order.json
+      - .calkit/local/file-parts/settings.py/model_order.json
+      - .calkit/local/file-parts/settings.py/solver_abbreviations.json
+      - .calkit/local/file-parts/settings.py/solver_options.json
+      - .calkit/local/file-parts/settings.py/solver_pairs.json
+      - .calkit/local/file-parts/settings.py/turbulent_models.json
       - raw/precursor
       - raw/precursor.yaml
       - post/inputs_precursor_convergence.yaml
@@ -229,7 +234,12 @@ stages:
     deps:
       - .calkit/notebooks/cleaned/post/01_plot_uniform.ipynb
       - .calkit/local/file-parts/post%2Fpost_settings.py/%2A.json
-      - .calkit/local/file-parts/settings.py/%2A.json
+      - .calkit/local/file-parts/settings.py/comparison_order.json
+      - .calkit/local/file-parts/settings.py/model_order.json
+      - .calkit/local/file-parts/settings.py/solver_abbreviations.json
+      - .calkit/local/file-parts/settings.py/solver_options.json
+      - .calkit/local/file-parts/settings.py/solver_pairs.json
+      - .calkit/local/file-parts/settings.py/turbulent_models.json
       - .calkit/local/file-parts/helpers.py/read_wifi_output.json
       - .calkit/local/file-parts/helpers.py/solver_legend.json
       - .calkit/env-locks/gpu-box/info.json
@@ -279,7 +289,12 @@ stages:
     deps:
       - .calkit/notebooks/cleaned/post/02_plot_sheared_laminar.ipynb
       - .calkit/local/file-parts/post%2Fpost_settings.py/%2A.json
-      - .calkit/local/file-parts/settings.py/%2A.json
+      - .calkit/local/file-parts/settings.py/comparison_order.json
+      - .calkit/local/file-parts/settings.py/model_order.json
+      - .calkit/local/file-parts/settings.py/solver_abbreviations.json
+      - .calkit/local/file-parts/settings.py/solver_options.json
+      - .calkit/local/file-parts/settings.py/solver_pairs.json
+      - .calkit/local/file-parts/settings.py/turbulent_models.json
       - .calkit/local/file-parts/helpers.py/read_wifi_output.json
       - .calkit/local/file-parts/helpers.py/solver_legend.json
       - .calkit/local/file-parts/inputs_sheared_laminar.yaml/%2A.json
@@ -312,7 +327,12 @@ stages:
     deps:
       - .calkit/notebooks/cleaned/post/04_plot_sheared_turbulent.ipynb
       - .calkit/local/file-parts/post%2Fpost_settings.py/%2A.json
-      - .calkit/local/file-parts/settings.py/%2A.json
+      - .calkit/local/file-parts/settings.py/comparison_order.json
+      - .calkit/local/file-parts/settings.py/model_order.json
+      - .calkit/local/file-parts/settings.py/solver_abbreviations.json
+      - .calkit/local/file-parts/settings.py/solver_options.json
+      - .calkit/local/file-parts/settings.py/solver_pairs.json
+      - .calkit/local/file-parts/settings.py/turbulent_models.json
       - .calkit/local/file-parts/helpers.py/read_wifi_output.json
       - .calkit/local/file-parts/helpers.py/solver_legend.json
       - .calkit/local/file-parts/04_inputs_sheared_turbulent.yaml/%2A.json
